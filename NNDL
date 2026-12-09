@@ -1,0 +1,291 @@
+EX 1
+import tensorflow as tf
+import numpy as np
+a=tf.constant([1,2,3,4])
+b=tf.constant([5,6,7,8])
+c=tf.add(a,b)
+print("vec 1:", a.numpy())
+print("vec 2:",b.numpy())
+print("addition:",c.numpy())
+
+EX 2
+import numpy as np
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+x=np.array([1,2,3,4,5,6,7,8],dtype=float)
+y=np.array([3,5,7,9,11,13,15,17],dtype=float)
+model=keras.Sequential([
+    keras.Input(shape=(1,)),
+    layers.Dense(1,activation='linear')
+])
+model.compile(optimizer='adam',loss='mse')
+model.fit(x,y,epochs=2000,verbose=0)
+pred=model.predict(np.array([10.0]))
+print("prediction for 10:", pred)
+
+EX 3
+import numpy as np
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+x=np.array([[0,0],[0,1],[1,0],[1,1]])
+y=np.array([0,0,0,1])
+model=keras.Sequential([
+    keras.Input(shape=(2,)),
+    layers.Dense(1,activation='sigmoid')
+])
+model.compile(optimizer='adam',loss='binary_crossentropy',metrics=['accuracy'])
+model.fit(x,y,epochs=1000,verbose=0)
+pred=model.predict(x)
+pred=(pred>0.5).astype(int)
+print("Actual values:",y)
+print("Predictions:",pred.flatten())
+
+EX 4
+import numpy as np
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+x=np.array([[0,0],[0,1],[1,0],[1,1]])
+y=np.array([0,1,1,0])
+model=keras.Sequential([
+    keras.Input(shape=(2,)),
+    layers.Dense(8,activation='tanh'),
+    layers.Dense(1,activation='sigmoid')
+])
+model.compile(optimizer='adam',loss='binary_crossentropy',metrics=['accuracy'])
+model.fit(x,y,epochs=1000,verbose=0)
+pred=model.predict(x)
+pred=(pred>0.5).astype(int)
+print("Actual values:",y)
+print("Predictions:",pred.flatten())
+
+EX 5 A
+import numpy as np
+P=np.array(
+    [1,1,1,-1,-1,-1,1,1,1]
+)
+X=np.array(
+    [1,1,1,1,-1,1,1,1,1]
+)
+W=np.outer(P,P)
+np.fill_diagonal(W,0)
+for i in range(len(X)):
+  net=np.dot(W[i],X)
+  if net>0:
+    X[i]=1
+  elif net<1:
+    X[i]=-1
+print("original pattern:\n",P.reshape(3,3))
+print("Recalled pattern:\n",X.reshape(3,3))
+
+EX 5 B
+import numpy as np
+
+x1 = np.array([
+    [1,1],
+    [2,1],
+    [1,2],
+    [8,9],
+    [8,8],
+    [9,8]
+])
+
+w = np.array([
+    [[1,1], [2,1]],
+    [[8,9], [8,8]]
+], dtype=float)
+
+for epoch in range(500):
+    for x in x1:
+        d = np.linalg.norm(w-x, axis=2)
+        bmu = np.unravel_index(np.argmin(d), d.shape)
+
+        w[bmu] += 0.1*(x-w[bmu])
+
+print("Weights:")
+print(np.round(w,2))
+
+EX 5 C
+import numpy as np
+x1=np.array([
+    [1,1,0,0],
+    [1,1,1,0],
+    [0,0,1,1],
+    [0,1,1,1]
+])
+vigilance=0.6
+ct=[]
+for x in x1:
+  found=False
+  for i in range(len(ct)):
+    c=ct[i]
+    sim=np.sum(x*c)/np.sum(x)
+    if sim>=vigilance:
+      ct[i]=np.minimum(x,c)
+      found=True
+      break
+  if not found:
+    ct.append(x.copy())
+print("no of categories:",len(ct))
+print("categories:")
+for c in ct:
+  print(c)
+
+EX 6
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+d=load_digits()
+x=d.images.reshape(-1,8,8,1)/16.0
+y=d.target
+x_train,x_test,y_train,y_test=train_test_split(x,y,test_size=0.2,random_state=42)
+model=keras.Sequential([
+    keras.Input(shape=(8,8,1)),
+    layers.Conv2D(16,(3,3),activation='relu',padding='same'),
+    layers.MaxPooling2D((2,2)),
+    layers.Flatten(),
+    layers.Dense(64,activation='relu'),
+    layers.Dense(10,activation='softmax')
+])
+model.compile(optimizer='adam',loss='sparse_categorical_crossentropy',metrics=['accuracy'])
+model.fit(x_train,y_train,epochs=10,verbose=0)
+print("accuracy:",round(model.evaluate(x_test,y_test,verbose=0)[1],4))
+pred=model.predict(x_test,verbose=0).argmax(axis=1)
+for i in range(5):
+  plt.subplot(1,5,i+1)
+  plt.imshow(x_test[i].reshape(8,8),cmap='gray')
+  plt.title("predc:"+str(pred[i]))
+  plt.axis('off')
+plt.show()
+
+EX 7
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+d=load_digits()
+x=d.data/16.0
+y=d.target
+x_train,x_test,y_train,y_test=train_test_split(x,y,test_size=0.2,random_state=42)
+for lr in [0.1,0.01,0.001]:
+  model=keras.Sequential([
+    keras.Input(shape=(64,)),
+    layers.Dense(32,activation='relu'),
+    layers.Dense(10,activation='softmax')
+])
+  model.compile(optimizer=keras.optimizers.Adam(lr),loss='sparse_categorical_crossentropy',metrics=['accuracy'])
+  model.fit(x_train,y_train,epochs=10,verbose=0)
+  acc=model.evaluate(x_test,y_test,verbose=0)[1]
+  print("learning rate:",lr,"--> accuracy ",round(acc,4))
+
+EX 8
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+d=load_digits()
+x=d.images.reshape(-1,8,8,1)/16.0
+y=d.target
+x_old,y_old=x[y<5],y[y<5]
+x_new,y_new=x[y>=5],y[y>=5]-5
+x_train,x_test,y_train,y_test=train_test_split(x_new,y_new,test_size=0.2,random_state=42)
+base=keras.Sequential([
+    keras.Input(shape=(8,8,1)),
+    layers.Conv2D(16,(3,3),activation='relu',padding='same'),
+    layers.MaxPooling2D((2,2)),
+    layers.Conv2D(32,(3,3),activation='relu',padding='same'),
+    layers.Flatten(),
+    layers.Dense(64,activation='relu'),
+    layers.Dense(10,activation='softmax')
+])
+base.compile(optimizer='adam',loss='sparse_categorical_crossentropy',metrics=['accuracy'])
+base.fit(x_old,y_old,epochs=10,verbose=0)
+for layer in base.layers:
+  layer.trainable=False
+model=keras.Sequential(base.layers[:-2]+[
+    layers.Dense(10,activation='softmax',name="new_output")
+])
+model.compile(optimizer='adam',loss='sparse_categorical_crossentropy',metrics=['accuracy'])
+model.fit(x_train,y_train,epochs=10,verbose=0)
+print("accuracy on (5-9):",round(model.evaluate(x_test,y_test,verbose=0)[1],4))
+pred=model.predict(x_test,verbose=0).argmax(axis=1)
+for i in range(5):
+  plt.subplot(1,5,i+1)
+  plt.imshow(x_test[i].reshape(8,8),cmap='gray')
+  plt.title("predc:"+str(pred[i]))
+  plt.axis('off')
+plt.show()
+
+EX 9
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+d=load_digits()
+x=d.images.reshape(-1,8,8,1)/16.0
+y=d.target
+x_old,y_old=x[y<5],y[y<5]
+x_new,y_new=x[y>=5],y[y>=5]-5
+x_train,x_test,y_train,y_test=train_test_split(x_new,y_new,test_size=0.2,random_state=42)
+base=keras.Sequential([
+    keras.Input(shape=(8,8,1)),
+    layers.Conv2D(16,(3,3),activation='relu',padding='same'),
+    layers.MaxPooling2D((2,2)),
+    layers.Conv2D(32,(3,3),activation='relu',padding='same'),
+    layers.Flatten(),
+    layers.Dense(64,activation='relu'),
+    layers.Dense(10,activation='softmax')
+])
+base.compile(optimizer='adam',loss='sparse_categorical_crossentropy',metrics=['accuracy'])
+base.fit(x_old,y_old,epochs=10,verbose=0)
+
+model=keras.Sequential(base.layers[:-2]+[
+    layers.Dense(5,activation='softmax',name="new_output")
+])
+for layer in model.layers[:-1]:
+  layer.trainable=False
+
+model.compile(optimizer='adam',loss='sparse_categorical_crossentropy',metrics=['accuracy'])
+model.fit(x_train,y_train,epochs=10,verbose=0)
+print("accuracy on before tuning",round(model.evaluate(x_test,y_test,verbose=0)[1],4))
+
+for layer in model.layers:
+  layer.trainable=True
+
+model.compile(optimizer=keras.optimizers.Adam(0.001),loss='sparse_categorical_crossentropy',metrics=['accuracy'])
+model.fit(x_train,y_train,epochs=10,verbose=0)
+print("accuracy after tuning",round(model.evaluate(x_test,y_test,verbose=0)[1],4))
+
+EX 10
+import numpy as np
+from tensorflow import keras
+from tensorflow.keras import layers
+keras.utils.set_random_seed(42)
+texts=["i love this movie","this film is awesome","i am very happy","the weather is great","the food tastes awesome","that was a good book","i love this color","i like bags","i hate this movue","this movie is bad","i am sad","the weather is terrible","the food is awful","that is a bad book","i dislike this color","i dont like bags"]
+y=np.array([1]*8+[0]*8)
+vect=layers.TextVectorization(output_sequence_length=6)
+vect.adapt(texts)
+x=vect(np.array(texts))
+model=keras.Sequential([
+    keras.Input(shape=(6,)),
+    layers.Embedding(input_dim=100,output_dim=8,mask_zero=True),
+    layers.SimpleRNN(8),
+    layers.Dense(1,activation='sigmoid')
+])
+model.compile(optimizer='adam',loss='binary_crossentropy',metrics=['accuracy'])
+model.fit(x,y,epochs=100,verbose=0)
+test=["i love this film ","the weather is great","this is bad","the food is bad"]
+pred=model.predict(vect(np.array(test)),verbose=0)
+for t,p in zip(test,pred):
+  print(t,"-->","Positive" if p[0]>0.5 else "Negative",round(float(p[0]),2))
